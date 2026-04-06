@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8 bg-white p-10 rounded-3xl shadow-sm border border-gray-100">
+        <div>
+            <h2 class="text-center text-3xl font-black text-gray-900 tracking-tight">
+                Rate your stay
+            </h2>
+            <p class="mt-2 text-center text-sm text-gray-500">
+                How was your experience at <span class="font-bold text-black">{{ booking.listing.title }}</span>?
+            </p>
+        </div>
+
+        <form class="mt-8 space-y-6" method="POST">
+            {% csrf_token %}
+            <div class="rounded-md shadow-sm space-y-4">
+                <div>
+                    <label for="rating" class="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Rating</label>
+                    <select name="rating" id="rating" required 
+                        class="appearance-none rounded-xl relative block w-full px-4 py-3 border border-gray-200 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-black focus:border-black focus:z-10 sm:text-sm">
+                        <option value="5">5 — Excellent</option>
+                        <option value="4">4 — Very Good</option>
+                        <option value="3">3 — Average</option>
+                        <option value="2">2 — Poor</option>
+                        <option value="1">1 — Terrible</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="comment" class="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Your Review</label>
+                    <textarea name="comment" id="comment" rows="4" required
+                        placeholder="Describe your stay..."
+                        class="appearance-none rounded-xl relative block w-full px-4 py-3 border border-gray-200 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-black focus:border-black focus:z-10 sm:text-sm"></textarea>
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" 
+                    class="group relative w-full flex justify-center py-4 px-4 border border-transparent text-xs font-black uppercase tracking-widest rounded-xl text-white bg-black hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black transition-all">
+                    Submit Review
+                </button>
+            </div>
+            
+            <div class="text-center">
+                <a href="{% url 'guest_dashboard' %}" class="text-xs font-bold text-gray-400 hover:text-black transition-colors">
+                    Cancel and go back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="p-8 bg-gray-50 min-h-screen">
+    <div class="max-w-6xl mx-auto">
+        
+        {% if messages %}
+            {% for message in messages %}
+            <div class="mb-4 p-4 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} font-medium shadow-sm">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold text-gray-800">User Management Panel</h2>
+                
+                <form method="GET" action="{% url 'admin_management' %}" class="relative w-full md:w-64">
+                    <input type="text" name="search_user" value="{{ request.GET.search_user }}" 
+                           placeholder="Search users..." 
+                           class="w-full pl-10 pr-4 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span class="absolute left-3 top-2.5 text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </span>
+                    <button type="submit" class="hidden"></button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b text-gray-400 text-sm uppercase">
+                            <th class="py-4 px-2">User Info</th>
+                            <th class="py-4 px-2">Role Permissions</th>
+                            <th class="py-4 px-2">Account Status</th>
+                            <th class="py-4 px-2 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for u in users %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="py-4 px-2">
+                                <p class="font-semibold text-gray-800">{{ u.username }}</p>
+                                <p class="text-xs text-gray-500">{{ u.email }}</p>
+                            </td>
+
+                            <td class="py-4 px-2">
+                                <form action="{% url 'update_user_role' u.id %}" method="POST" class="flex gap-2">
+                                    {% csrf_token %}
+                                    <select name="user_type" onchange="this.form.submit()" 
+                                            class="text-sm border rounded-lg px-2 py-1 focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer">
+                                        <option value="guest" {% if not u.is_host %}selected{% endif %}>Guest</option>
+                                        <option value="host" {% if u.is_host %}selected{% endif %}>Host</option>
+                                    </select>
+                                </form>
+                            </td>
+
+                            <td class="py-4 px-2">
+                                {% if u.is_active %}
+                                    <span class="bg-green-100 text-green-700 text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Active</span>
+                                {% else %}
+                                    <span class="bg-red-100 text-red-700 text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Disabled</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="py-4 px-2 text-right">
+                                <form action="{% url 'update_user_role' u.id %}" method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_active">
+                                    <button type="submit" 
+                                            class="text-sm font-bold px-4 py-2 rounded-lg transition-all
+                                            {% if u.is_active %}
+                                                text-red-500 hover:bg-red-50
+                                            {% else %}
+                                                text-green-600 hover:bg-green-50
+                                            {% endif %}">
+                                        {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="py-10 text-center text-gray-400 italic">No users found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto p-8 min-h-screen bg-gray-50">
+    
+    <div class="flex justify-between items-end mb-12">
+        <div>
+            <h1 class="text-4xl font-black tracking-tight text-gray-900">Trip History</h1>
+            <p class="text-gray-500 mt-2 font-medium">Review your past stays and manage upcoming requests.</p>
+        </div>
+        <div class="bg-white border border-gray-100 px-8 py-4 rounded-3xl shadow-sm text-right">
+            <p class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Total Lifetime Spent</p>
+            <p class="text-3xl font-black text-black">${{ total_spent }}</p>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        {% for booking in bookings %}
+        <div class="bg-white p-6 rounded-[2rem] border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between items-center transition-all hover:shadow-md">
+            
+            <div class="flex items-center gap-8">
+                <div class="w-24 h-24 rounded-2xl overflow-hidden bg-gray-100">
+                    {% if booking.listing.images.all %}
+                        <img src="{{ booking.listing.images.all.0.image.url }}" class="w-full h-full object-cover">
+                    {% endif %}
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-xl font-black text-gray-900">{{ booking.listing.title }}</h2>
+                        <span class="px-3 py-1 text-[10px] font-black uppercase rounded-full 
+                            {% if booking.status == 'accepted' %} bg-green-50 text-green-600 
+                            {% elif booking.status == 'rejected' %} bg-red-50 text-red-600 
+                            {% else %} bg-gray-100 text-gray-500 {% endif %}">
+                            {{ booking.status }}
+                        </span>
+                    </div>
+                    <p class="text-gray-500 font-medium">{{ booking.listing.city }}, {{ booking.listing.country }}</p>
+                    <p class="text-sm text-gray-400">{{ booking.check_in|date:"M d" }} — {{ booking.check_out|date:"M d, Y" }}</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-end gap-4 mt-4 md:mt-0">
+                <p class="text-2xl font-black text-black">${{ booking.total_price }}</p>
+                <div class="flex gap-2">
+                    <a href="{% url 'listing_detail' booking.listing.id %}" class="bg-gray-50 text-black px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-100 border border-gray-200">
+                        View Live
+                    </a>
+                    {% if booking.status == 'pending' %}
+                    <form action="{% url 'cancel_booking' booking.id %}" method="POST">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-white text-rose-500 border border-rose-100 px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-rose-50">
+                            Cancel
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-gray-200">
+            <p class="text-gray-400 font-bold">No trips found in your history.</p>
+            <a href="{% url 'home' %}" class="text-rose-500 font-black text-sm uppercase tracking-widest mt-4 inline-block underline">Start Exploring</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

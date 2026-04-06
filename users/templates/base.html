@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>stayview | Book your next stay</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
+    </style>
+</head>
+
+<body class="bg-[#F7F7F7] text-[#222222]">
+
+    <nav class="sticky top-0 z-[100] flex justify-between items-center px-6 md:px-10 py-4 glass border-b border-gray-100">
+
+        <div class="flex items-center gap-3">
+            <a href="/" class="flex items-center gap-2 group shrink-0">
+                <div class="bg-rose-500 p-2 rounded-xl shadow-lg shadow-rose-200 group-hover:rotate-6 transition-transform">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-6 h-6">
+                        <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
+                        <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+                    </svg>
+                </div>
+                <span class="text-2xl font-black tracking-tighter text-gray-900">stayview</span>
+            </a>
+        </div>
+        
+        <div class="flex items-center gap-6">
+
+            {% if user.is_authenticated %}
+                <div class="hidden md:flex flex-col items-end">
+                    <span class="text-[9px] uppercase tracking-widest text-gray-400 font-black">
+                        Authenticated
+                    </span>
+                    <span class="text-sm font-bold text-gray-900">
+                        {{ user.username }}
+                    </span>
+                </div>
+
+                <div class="h-8 w-[1px] bg-gray-200 mx-1"></div>
+
+                <a href="{% url 'logout' %}" 
+                   class="text-[10px] font-black text-gray-500 hover:text-rose-500 uppercase tracking-widest transition border border-gray-200 px-4 py-2 rounded-full hover:border-rose-200 hover:bg-rose-50">
+                    Logout
+                </a>
+
+            {% else %}
+
+                <a href="{% url 'login' %}" class="text-sm font-bold text-gray-700 hover:text-black">
+                    Log in
+                </a>
+
+                <a href="{% url 'register' %}" 
+                   class="bg-gray-900 text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-black hover:shadow-lg transition active:scale-95">
+                    Sign up
+                </a>
+
+            {% endif %}
+        </div>
+    </nav>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

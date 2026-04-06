@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-screen bg-gray-50 px-4">
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+        
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-900">Create Account</h2>
+            <p class="text-gray-500 mt-2">Join our community today</p>
+        </div>
+
+        <form method="POST" class="space-y-5">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                {% for error in form.non_field_errors %}
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-4 rounded-r-xl">
+                    <p class="text-sm text-red-700 font-medium">{{ error }}</p>
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% for field in form %}
+            <div class="flex flex-col">
+                <label for="{{ field.id_for_label }}" class="text-sm font-semibold text-gray-700 mb-1 ml-1">
+                    {{ field.label }}
+                </label>
+
+                <div class="relative">
+                    <div class="[&>input]:w-full [&>input]:px-4 [&>input]:py-3 [&>input]:border [&>input]:border-gray-300 [&>input]:rounded-xl [&>input]:focus:ring-2 [&>input]:focus:ring-blue-500 [&>input]:focus:border-transparent [&>input]:outline-none [&>input]:transition-all [&>select]:w-full [&>select]:px-4 [&>select]:py-3 [&>select]:border [&>select]:border-gray-300 [&>select]:rounded-xl">
+                        {{ field }}
+                    </div>
+                </div>
+
+                {% if field.help_text %}
+                <p class="text-[11px] text-gray-400 mt-1 px-1 leading-tight">{{ field.help_text|safe }}</p>
+                {% endif %}
+
+                {% for error in field.errors %}
+                <p class="text-red-500 text-xs mt-1 font-medium ml-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl mt-6 shadow-lg transition-all duration-200 active:scale-[0.98]">
+                Register
+            </button>
+
+            <div class="text-center mt-6">
+                <p class="text-sm text-gray-600">
+                    Already have an account? <a href="{% url 'login' %}" class="text-blue-600 font-bold hover:underline">Log in</a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

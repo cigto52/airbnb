@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+    
+    /* Price Marker Styling */
+    .price-marker {
+        background: white; border: 1px solid #eee; border-radius: 20px;
+        padding: 4px 12px; font-weight: 800; font-size: 13px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.3s ease;
+        white-space: nowrap;
+    }
+    .custom-icon { background: transparent !important; border: none !important; }
+    .price-marker:hover { transform: scale(1.1) translateY(-2px); border-color: #000; z-index: 999; }
+
+    /* Map Side Transitions */
+    #map-side {
+        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        opacity: 0;
+    }
+    #map-side.show {
+        opacity: 1;
+    }
+</style>
+
+<div class="max-w-[1600px] mx-auto px-6">
+    
+    <div class="flex justify-center py-6">
+        <form action="{% url 'home' %}" method="GET" id="mainSearchForm" class="flex items-center bg-white border border-gray-100 rounded-full shadow-sm hover:shadow-md transition-all divide-x divide-gray-100 p-1">
+            <div class="px-6 py-2 hover:bg-gray-50 rounded-full flex flex-col">
+                <span class="text-[9px] font-black uppercase text-gray-400 tracking-tighter">Location</span>
+                <input type="text" name="city" placeholder="Where to?" value="{{ request.GET.city }}" class="bg-transparent text-xs font-bold outline-none placeholder-gray-400 w-32">
+            </div>
+            <div class="px-6 py-2 hover:bg-gray-50 rounded-full flex flex-col">
+                <span class="text-[9px] font-black uppercase text-gray-400 tracking-tighter">Min Price</span>
+                <input type="number" name="min_price" placeholder="$0" value="{{ request.GET.min_price }}" class="bg-transparent text-xs font-bold outline-none placeholder-gray-400 w-20">
+            </div>
+            <div class="pl-6 pr-1 py-1 hover:bg-gray-50 rounded-full flex items-center gap-3">
+                <div class="flex flex-col">
+                    <span class="text-[9px] font-black uppercase text-gray-400 tracking-tighter">Max Price</span>
+                    <input type="number" name="max_price" placeholder="$500" value="{{ request.GET.max_price }}" class="bg-transparent text-xs font-bold outline-none placeholder-gray-400 w-20">
+                </div>
+                <button type="submit" id="homeSearchSubmit" class="bg-rose-500 p-2.5 rounded-full text-white hover:bg-rose-600 transition active:scale-90 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="size-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="flex gap-6">
+        <div id="listings-side" class="w-full transition-all duration-500 pb-20">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-black tracking-tight text-gray-900">{{ listings|length }} stays found</h2>
+            </div>
+            
+            <div id="listings-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8">
+                {% for listing in listings %}
+                <div class="listing-card group cursor-pointer" 
+                     data-lat="{{ listing.latitude|default:'9.56' }}" 
+                     data-lng="{{ listing.longitude|default:'44.06' }}" 
+                     data-price="{{ listing.price }}"
+                     data-title="{{ listing.title }}">
+                    
+                    <a href="{% url 'listing_detail' listing.id %}" class="block">
+                        <div class="relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 shadow-sm">
+                            {% if listing.images.all %}
+                                <img src="{{ listing.images.all.0.image.url }}" class="h-full w-full object-cover group-hover:scale-110 transition duration-700">
+                            {% else %}
+                                <div class="w-full h-full flex items-center justify-center bg-gray-50 text-gray-300 text-[10px] font-bold">NO PHOTOS</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mt-3 px-1">
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-bold text-sm text-gray-900 truncate tracking-tight">{{ listing.city }}, {{ listing.country }}</h3>
+                                <div class="flex items-center gap-1 text-xs">
+                                    <span class="text-yellow-400">★</span>
+                                    <span class="font-black text-gray-900">{{ listing.average_rating }}</span>
+                                </div>
+                            </div>
+                            <p class="text-gray-400 text-[11px] font-medium">{{ listing.title|truncatechars:25 }}</p>
+                            <p class="mt-1 text-sm"><span class="font-black text-gray-900">${{ listing.price }}</span> <span class="text-gray-400 text-xs font-medium">night</span></p>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="map-side" class="hidden sticky top-24 h-[80vh] rounded-[2.5rem] overflow-hidden border border-gray-100 shadow-2xl">
+            <div id="map" class="w-full h-full"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let map;
+    let mapInitialized = false;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const searchBtn = document.getElementById('homeSearchSubmit');
+        const mapSide = document.getElementById('map-side');
+        const listSide = document.getElementById('listings-side');
+        const grid = document.getElementById('listings-grid');
+
+        // Check if map should be open (user just searched)
+        const isSearching = urlParams.has('city') || urlParams.has('min_price');
+
+        if (isSearching) {
+            enableMapView();
+        }
+
+        function enableMapView() {
+            listSide.classList.replace('w-full', 'w-1/2');
+            grid.classList.replace('lg:grid-cols-4', 'lg:grid-cols-2');
+            grid.classList.replace('xl:grid-cols-5', 'xl:grid-cols-2');
+            
+            mapSide.classList.remove('hidden');
+            mapSide.classList.add('w-1/2', 'show');
+            
+            setTimeout(() => {
+                initMap();
+            }, 400);
+        }
+
+        function initMap() {
+            if (mapInitialized) return;
+            
+            const firstCard = document.querySelector('.listing-card');
+            let center = [9.56, 44.06];
+            if(firstCard) center = [firstCard.dataset.lat, firstCard.dataset.lng];
+
+            map = L.map('map', { zoomControl: false }).setView(center, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            document.querySelectorAll('.listing-card').forEach(card => {
+                const lat = card.dataset.lat;
+                const lng = card.dataset.lng;
+                const price = card.dataset.price;
+                const title = card.dataset.title;
+                
+                if(lat && lng) {
+                    const icon = L.divIcon({
+                        className: 'custom-icon',
+                        html: `<div class="price-marker">$${price}</div>`,
+                        iconSize: [60, 30]
+                    });
+                    L.marker([lat, lng], { icon: icon }).addTo(map).bindPopup(`<b>${title}</b>`);
+                }
+            });
+            mapInitialized = true;
+            map.invalidateSize();
+        }
+
+        // TOGGLE/SHRINK LOGIC on search button
+        searchBtn.addEventListener('click', function(e) {
+            if (!mapSide.classList.contains('hidden')) {
+                // If map is already open, stop search and shrink it back
+                e.preventDefault();
+                mapSide.classList.remove('show');
+                listSide.classList.replace('w-1/2', 'w-full');
+                
+                setTimeout(() => {
+                    window.location.href = window.location.pathname; // Reload to clean view
+                }, 500);
+            }
+        });
+    });
+</script>
+{% endblock %}

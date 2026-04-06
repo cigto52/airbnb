@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-screen bg-gray-50 px-4">
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+        
+        <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-6">Login</h2>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-r-xl">
+                <p class="text-sm text-red-700 font-bold">
+                    {{ message }}
+                </p>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" class="space-y-5">
+            {% csrf_token %}
+
+            <div class="space-y-4">
+                {# Loop through fields to apply your custom Tailwind styles #}
+                {% for field in form %}
+                <div class="flex flex-col">
+                    <label for="{{ field.id_for_label }}" class="text-sm font-semibold text-gray-700 mb-1 ml-1">
+                        {{ field.label }}
+                    </label>
+                    <div class="[&>input]:w-full [&>input]:px-4 [&>input]:py-3 [&>input]:border [&>input]:border-gray-300 [&>input]:rounded-xl [&>input]:focus:ring-2 [&>input]:focus:ring-blue-500 [&>input]:focus:border-transparent [&>input]:outline-none [&>input]:transition-all">
+                        {{ field }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl mt-6 shadow-lg shadow-blue-200 transition-all duration-200 active:scale-[0.98]">
+                Login
+            </button>
+
+            <p class="text-sm mt-6 text-center text-gray-600">
+                Don’t have an account?
+                <a href="{% url 'register' %}" class="text-blue-600 font-bold hover:underline">Register</a>
+            </p>
+        </form>
+    </div>
+</div>
+{% endblock %}

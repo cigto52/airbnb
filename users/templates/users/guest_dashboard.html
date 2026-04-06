@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+    /* Smooth shrink/grow animation */
+    #mapSection {
+        transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease-in-out, margin 0.5s ease;
+        overflow: hidden;
+    }
+    .map-open {
+        max-height: 500px;
+        opacity: 1;
+        margin-bottom: 3.5rem;
+    }
+    .map-closed {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+    }
+    /* White price tag markers */
+    .custom-div-icon {
+        background: transparent !important;
+        border: none !important;
+    }
+</style>
+
+<div class="max-w-6xl mx-auto p-8 min-h-screen bg-[#F7F7F7]">
+
+    {% if messages %}
+    <div class="mb-8">
+        {% for message in messages %}
+        <div class="p-5 rounded-[2rem] font-black flex items-center gap-4 shadow-sm border 
+            {% if message.tags == 'error' %} bg-red-50 text-red-600 border-red-100 
+            {% else %} bg-green-50 text-green-600 border-green-100 {% endif %}">
+            <span class="text-xl">{% if message.tags == 'error' %}✕{% else %}✓{% endif %}</span>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="flex justify-between items-center mb-10">
+        <div>
+            <h1 class="text-5xl font-black text-gray-900 tracking-tighter">Explore Stays</h1>
+            <p class="text-gray-500 font-bold text-xl">Find and book amazing places</p>
+        </div>
+        <div class="bg-white px-10 py-7 rounded-[2.5rem] shadow-sm border border-gray-100 flex flex-col items-center min-w-[160px]">
+            <p class="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 mb-2">Total Spent</p>
+            <p class="text-4xl font-black text-black">${{ total_spent }}</p>
+        </div>
+    </div>
+
+    <form method="GET" id="searchForm" class="mb-10">
+        <div class="flex gap-4 bg-white p-3 pl-6 rounded-full shadow-2xl border items-center">
+            <div class="flex flex-col flex-1">
+                <span class="text-[9px] uppercase font-black text-gray-400 ml-2">Location</span>
+                <input type="text" name="city" id="cityInput" placeholder="Where to?" value="{{ request.GET.city }}"
+                    class="px-2 py-1 outline-none font-bold text-gray-700 bg-transparent">
+            </div>
+
+            <div class="hidden md:flex flex-col border-l px-4">
+                <span class="text-[9px] uppercase font-black text-gray-400">Min Price</span>
+                <input type="number" name="min_price" placeholder="$0" value="{{ request.GET.min_price }}"
+                    class="w-20 py-1 outline-none font-bold bg-transparent">
+            </div>
+
+            <div class="hidden md:flex flex-col border-l px-4">
+                <span class="text-[9px] uppercase font-black text-gray-400">Max Price</span>
+                <input type="number" name="max_price" placeholder="$500" value="{{ request.GET.max_price }}"
+                    class="w-20 py-1 outline-none font-bold bg-transparent">
+            </div>
+
+            <button type="submit" id="searchSubmit" class="bg-rose-500 text-white p-4 rounded-full hover:bg-rose-600 transition shadow-lg group">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transform group-hover:scale-110 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </button>
+        </div>
+    </form>
+
+    <div id="mapSection" class="map-closed">
+        <div id="map" class="w-full h-[450px] rounded-[3rem] shadow-inner border-4 border-white overflow-hidden z-0"></div>
+    </div>
+
+    <div class="mb-24">
+        <h2 class="text-xl font-black mb-8">{{ listings.count }} stays found</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+            {% for listing in listings %}
+            <div class="bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-2xl transition group border border-gray-100">
+                <div class="h-60 overflow-hidden relative">
+                    {% if listing.images.all %}
+                    <img src="{{ listing.images.all.0.image.url }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                    {% endif %}
+                </div>
+                <div class="p-6">
+                    <h3 class="font-black text-lg">{{ listing.title }}</h3>
+                    <p class="text-gray-400 text-sm font-bold">📍 {{ listing.city }}</p>
+                    <div class="flex justify-between items-center mt-4">
+                        <p class="font-black text-xl">${{ listing.price }}</p>
+                        <a href="{% url 'listing_detail' listing.id %}" class="bg-black text-white px-6 py-2 rounded-xl text-sm font-bold">View Stay</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mb-24">
+        <h2 class="text-[12px] font-black uppercase tracking-[0.3em] text-gray-400 mb-10 flex items-center gap-3">
+            <span class="w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]"></span>
+            Upcoming Stays
+        </h2>
+        
+        <div class="grid grid-cols-1 gap-6">
+            {% for booking in bookings %}
+            <div class="group bg-white p-10 rounded-[4rem] border border-gray-50 shadow-sm flex flex-col md:flex-row justify-between items-center transition-all hover:shadow-2xl">
+                <div class="flex items-center gap-10">
+                    <div class="w-24 h-24 rounded-[2rem] overflow-hidden bg-gray-100 shadow-inner">
+                        {% if booking.listing.images.all %}
+                            <img src="{{ booking.listing.images.all.0.image.url }}" class="w-full h-full object-cover">
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-gray-900">{{ booking.listing.title }}</h2>
+                        <p class="text-gray-400 font-bold">📅 {{ booking.check_in|date:"M d" }} — {{ booking.check_out|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <p class="text-2xl font-black mr-6">${{ booking.total_price }}</p>
+                    {% if booking.status == 'pending' %}
+                    <form action="{% url 'cancel_booking' booking.id %}" method="POST">
+                        {% csrf_token %}
+                        <button type="submit" class="text-rose-500 font-black uppercase text-[10px] tracking-widest border border-rose-100 px-6 py-3 rounded-full hover:bg-rose-50 transition">Cancel</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="bg-white border-2 border-dashed border-gray-200 rounded-[5rem] p-24 text-center">
+                <p class="text-gray-400 font-bold text-2xl mb-8">Adventure is calling!</p>
+                <a href="/" class="bg-rose-500 text-white px-12 py-6 rounded-[2rem] font-black text-xs uppercase tracking-[0.3em] hover:bg-rose-600 transition-all shadow-2xl">
+                    Find your next stay
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mt-32 pt-20 border-t border-gray-200">
+        <h2 class="text-[12px] font-black uppercase tracking-[0.3em] text-gray-400 mb-12">Past Trip History</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {% for past in past_bookings %}
+            <div class="group bg-white p-8 rounded-[3.5rem] border border-gray-50 shadow-sm hover:shadow-2xl transition-all duration-500">
+                <div class="relative rounded-[2.5rem] overflow-hidden aspect-[4/3] mb-8">
+                    {% if past.listing.images.all %}
+                    <img src="{{ past.listing.images.all.0.image.url }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                    {% endif %}
+                </div>
+                <h3 class="font-black text-gray-900 text-xl tracking-tighter mb-1">{{ past.listing.title }}</h3>
+                <p class="text-gray-400 font-bold text-sm mb-6">{{ past.check_in|date:"M Y" }}</p>
+                <a href="{% url 'listing_detail' past.listing.id %}" class="block w-full bg-gray-900 text-white text-center py-4 rounded-[1.5rem] font-black text-[10px] uppercase tracking-widest hover:bg-black transition">
+                    Rebook Stay
+                </a>
+            </div>
+            {% empty %}
+            <p class="text-gray-400 font-bold">No past trips recorded.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const mapSection = document.getElementById('mapSection');
+        const searchBtn = document.getElementById('searchSubmit');
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        // Show map if search was just performed
+        if (urlParams.has('city') || urlParams.has('min_price')) {
+            mapSection.classList.remove('map-closed');
+            mapSection.classList.add('map-open');
+            initMap();
+        }
+
+        function initMap() {
+            {% if listings.0 %}
+                var map = L.map('map').setView([{{ listings.0.latitude }}, {{ listings.0.longitude }}], 12);
+            {% else %}
+                var map = L.map('map').setView([5.15, 46.19], 6);
+            {% endif %}
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            {% for listing in listings %}
+                {% if listing.latitude and listing.longitude %}
+                    var customIcon = L.divIcon({
+                        className: 'custom-div-icon',
+                        html: "<div class='bg-white px-3 py-1 rounded-full shadow-md border-2 border-white font-black text-[11px] text-black hover:scale-110 transition-transform'>${{ listing.price }}</div>",
+                        iconSize: [50, 20]
+                    });
+                    L.marker([{{ listing.latitude }}, {{ listing.longitude }}], {icon: customIcon})
+                     .addTo(map)
+                     .bindPopup("<b>{{ listing.title }}</b>");
+                {% endif %}
+            {% endfor %}
+            
+            setTimeout(() => { map.invalidateSize(); }, 400);
+        }
+
+        // SHRINK LOGIC: If map is open, clicking search hides it.
+        searchBtn.addEventListener('click', function(e) {
+            if (mapSection.classList.contains('map-open')) {
+                e.preventDefault(); // Stop form from submitting immediately
+                mapSection.classList.replace('map-open', 'map-closed');
+                
+                // Clear the URL and reload after shrink finishes
+                setTimeout(() => {
+                    window.location.href = window.location.pathname; 
+                }, 500);
+            }
+        });
+    });
+</script>
+{% endblock %}
